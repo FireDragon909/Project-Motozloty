@@ -1,0 +1,48 @@
+name: Update car events
+
+on:
+  schedule:
+    # 15. dzień każdego miesiąca, 06:00 UTC — wydarzenia z datą
+    - cron: '0 6 15 * *'
+    # w każdą niedzielę, 06:00 UTC — lista wydarzeń bez terminu
+    - cron: '0 6 * * 0'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - run: npm ci
+
+      - name: Fetch events
+        run: |
+          if [ "${{ github.event.schedule }}" = "0 6 * * 0" ]; then
+            npm run update:undated
+          else
+            npm run update:events
+          fi
+
+      - name: Build
+        run: npm run build
+
+      - name: Commit changes
+        run: |
+          git config user.name "moto-kalendarz-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add src/data/auto-events.json
+          if git diff --cached --quiet; then
+            echo "Brak zmian."
+          else
+            git commit -m "chore: aktualizacja wydarzeń $(date -u +%Y-%m-%d)"
+            git push
+          fi
