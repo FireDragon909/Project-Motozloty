@@ -4,6 +4,7 @@ import { MapContainer, Marker, Popup, TileLayer, useMap } from 'react-leaflet';
 import type { CarEvent } from '../types';
 import { TYPE_COLORS, TYPE_LABELS } from '../types';
 import { formatRange } from '../lib/date';
+import { entryOf, entryBadgeText } from '../lib/entry';
 
 interface Props {
   events: CarEvent[];
@@ -137,6 +138,9 @@ export default function EventMap({ events, selected, onSelect }: Props) {
                 <span className="popup__meta">{formatRange(event.start, event.end)}</span>
                 <span className="popup__meta">
                   {event.city} · {event.venue}
+                </span>
+                <span className={`entry-badge entry-badge--${entryOf(event).type}`}>
+                  {entryBadgeText(entryOf(event))}
                 </span>
                 {event.link ? (
                   <a className="popup__link" href={event.link} target="_blank" rel="noreferrer">

@@ -56,11 +56,21 @@ function sameName(a: string, b: string) {
   return shared >= 2 && shared / smaller >= 0.6;
 }
 
+/** Każdy wpis ma jawne pole wstępu. Brak danych = „unknown”, nigdy zgadywanie. */
+function withEntry(event: CarEvent): CarEvent {
+  return {
+    ...event,
+    entry_type: event.entry_type ?? 'unknown',
+    audience: event.audience ?? 'unknown',
+    source_url: event.source_url ?? event.link,
+  };
+}
+
 function merge(manual: CarEvent[], generated: CarEvent[]) {
-  const kept = [...manual];
+  const kept = [...manual.map(withEntry)];
   for (const event of generated) {
     if (kept.some((known) => isSameEvent(known, event))) continue;
-    kept.push(event);
+    kept.push(withEntry(event));
   }
   return kept.sort((a, b) => a.start.localeCompare(b.start));
 }
@@ -68,7 +78,12 @@ function merge(manual: CarEvent[], generated: CarEvent[]) {
 export const events: CarEvent[] = merge(curatedEvents, automatic.events ?? []);
 
 export const undatedEvents: UndatedEvent[] = (() => {
-  const all = [...undatedSeed];
+  const all: UndatedEvent[] = undatedSeed.map((item) => ({
+    ...item,
+    entry_type: item.entry_type ?? 'unknown',
+    audience: item.audience ?? 'unknown',
+    source_url: item.source_url ?? item.link,
+  }));
   for (const item of automatic.undated ?? []) {
     if (all.some((known) => sameName(known.name, item.name))) continue;
     all.push(item);

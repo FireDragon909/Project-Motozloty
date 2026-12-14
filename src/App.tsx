@@ -2,21 +2,31 @@ import { useMemo, useState } from 'react';
 import type { CSSProperties } from 'react';
 import Calendar, { dayLabel } from './components/Calendar';
 import EventCard from './components/EventCard';
+import EventDetails from './components/EventDetails';
 import EventMap from './components/EventMap';
+import { EntryBadge, AudienceBadge, DateStatusBadge } from './components/EntryBadge';
 import { events, lastSync, syncSource, undatedEvents, undatedSync, useEventsByDay } from './data';
 import { eventDays, formatRange, isPast, todayISO } from './lib/date';
-import type { CarEvent, EventType } from './types';
+import { entryOf, ENTRY_ICONS, ENTRY_LABELS } from './lib/entry';
+import type { CarEvent, EntryType, EventType } from './types';
 import { TYPE_COLORS, TYPE_LABELS } from './types';
 
 const typeOrder: EventType[] = [
   'zlot',
   'jdm',
   'klasyk',
+  'vag',
+  'bmw',
+  'amerykan',
+  'tuning',
+  'stance',
   'drift',
   'wyscig',
   'trackday',
   'rajd',
   'motocykle',
+  'targi',
+  'kluby',
   'wystawa',
 ];
 
@@ -25,7 +35,16 @@ type Period = 'upcoming' | 'all' | 'past';
 const periodLabels: Record<Period, string> = {
   upcoming: 'Nadchodzące',
   all: 'Wszystkie',
-  past: 'Minione',
+  past: 'Archiwum',
+};
+
+type EntryFilter = EntryType | 'all';
+
+const entryLabels: Record<EntryFilter, string> = {
+  all: 'Wszystkie',
+  free: 'Darmowe',
+  paid: 'Płatne',
+  unknown: 'Sprawdź',
 };
 
 function plural(count: number, one: string, few: string, many: string) {
@@ -55,11 +74,14 @@ export default function App() {
   const [cursor, setCursor] = useState({ year: now.getFullYear(), month: now.getMonth() });
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
   const [selected, setSelected] = useState<CarEvent | null>(null);
+  const [entryFilter, setEntryFilter] = useState<EntryFilter>('all');
+  const [details, setDetails] = useState<CarEvent | null>(null);
 
   const base = useMemo(() => {
     const needle = query.trim().toLowerCase();
     return events
       .filter((event) => type === 'all' || event.type === type)
+      .filter((event) => entryFilter === 'all' || entryOf(event).type === entryFilter)
       .filter((event) => {
         if (period === 'upcoming') return !isPast(event, today);
         if (period === 'past') return isPast(event, today);
@@ -72,7 +94,7 @@ export default function App() {
               .toLowerCase()
               .includes(needle),
       );
-  }, [query, type, period, today]);
+  }, [query, type, period, entryFilter, today]);
 
   const byDay = useEventsByDay(base);
 
@@ -87,6 +109,7 @@ export default function App() {
     const needle = query.trim().toLowerCase();
     return undatedEvents
       .filter((event) => type === 'all' || event.type === type)
+      .filter((event) => entryFilter === 'all' || entryOf(event).type === entryFilter)
       .filter((event) =>
         needle === ''
           ? true
@@ -94,7 +117,7 @@ export default function App() {
               .toLowerCase()
               .includes(needle),
       );
-  }, [query, type, period, selectedDay]);
+  }, [query, type, period, entryFilter, selectedDay]);
 
   const upcoming = useMemo(
     () =>
@@ -118,6 +141,11 @@ export default function App() {
 
   function changePeriod(nextPeriod: Period) {
     setPeriod(nextPeriod);
+    setSelected(null);
+  }
+
+  function changeEntry(nextEntry: EntryFilter) {
+    setEntryFilter(nextEntry);
     setSelected(null);
   }
 
@@ -232,6 +260,41 @@ export default function App() {
             </button>
           ))}
         </div>
+
+        <div className="entry-filter" role="group" aria-label="Wstęp">
+          <span className="entry-filter__label">Wstęp</span>
+          {(Object.keys(entryLabels) as EntryFilter[]).map((item) => (
+            <button
+              key={item}
+              type="button"
+              className={`tab${entryFilter === item ? ' tab--on' : ''}`}
+              onClick={() => changeEntry(item)}
+              aria-pressed={entryFilter === item}
+            >
+              {entryLabels[item]}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <section className="legend" aria-label="Legenda wstępu">
+        {(['free', 'paid', 'unknown'] as EntryType[]).map((item) => (
+          <span key={item} className="legend__item">
+            <span className={`entry-badge entry-badge--${item}`}>
+              <span className="entry-badge__icon" aria-hidden="true">
+                {ENTRY_ICONS[item]}
+              </span>
+              {ENTRY_LABELS[item]}
+            </span>
+            <span className="legend__text">
+              {item === 'free'
+                ? 'potwierdzony wolny wstęp'
+                : item === 'paid'
+                  ? 'bilety, cena gdy znana'
+                  : 'brak danych, sprawdź u organizatora'}
+            </span>
+          </span>
+        ))}
       </section>
 
       <main className="layout">
@@ -285,6 +348,7 @@ export default function App() {
                 event={event}
                 active={selected?.id === event.id}
                 onSelect={setSelected}
+                onDetails={setDetails}
               />
             ))}
           </div>
@@ -325,6 +389,11 @@ export default function App() {
                 </span>
                 <div className="undated__main">
                   <h3>{event.name}</h3>
+                  <div className="undated__badges">
+                    <EntryBadge event={event} size="compact" />
+                    <AudienceBadge event={event} />
+                    <DateStatusBadge event={event} />
+                  </div>
                   {event.city || event.venue ? (
                     <p>{[event.city, event.venue].filter(Boolean).join(' · ')}</p>
                   ) : null}
@@ -342,6 +411,8 @@ export default function App() {
           </div>
         )}
       </section>
+
+      {details ? <EventDetails event={details} onClose={() => setDetails(null)} /> : null}
 
       <footer className="footer">
         <span>
