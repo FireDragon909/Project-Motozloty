@@ -1,22 +1,9 @@
 {
-  "generatedAt": "2026-12-13T23:17:36.978Z",
-  "undatedGeneratedAt": "2026-12-14T02:13:33.680Z",
+  "generatedAt": "2026-12-16T01:41:54.541Z",
+  "undatedGeneratedAt": "2026-12-16T01:41:54.541Z",
   "source": "carfreak-jdm, carfreak-drift, carfreak-klasyki, carfreak-amerykanskie, carfreak, track-days.pl",
   "undated": [],
   "events": [
-    {
-      "id": "auto-track-days.pl-2026-12-13-drift-tor-krzywa",
-      "name": "Drift – Tor Krzywa",
-      "type": "drift",
-      "city": "Krzywa",
-      "venue": "Tor Krzywa",
-      "lat": 51.3,
-      "lng": 15.7,
-      "start": "2026-12-13",
-      "status": "reported",
-      "auto": true,
-      "link": "https://track-days.pl/event/tor-krzywa-2026-12-13-tor-krzywa-drift/"
-    },
     {
       "id": "auto-track-days.pl-2026-12-16-track-day-tor-poznan",
       "name": "Track day – Tor Poznań",
