@@ -5,8 +5,7 @@
  *
  * Uruchamiane automatycznie przez GitHub Actions
  * (.github/workflows/update-events.yml):
- *  - 15. dnia miesiąca — pełna aktualizacja wydarzeń z datą,
- *  - w każdy weekend — odświeżenie listy wydarzeń bez terminu.
+ *  - w każdy poniedziałek — pełna aktualizacja (wydarzenia z datą i bez terminu).
  * Ręcznie: npm run update:events albo npm run update:undated
  */
 import { readFile, writeFile } from 'node:fs/promises';

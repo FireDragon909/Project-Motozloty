@@ -2,14 +2,13 @@ name: Update car events
 
 on:
   schedule:
-    # 15. dzień każdego miesiąca, 06:00 UTC — wydarzenia z datą
-    - cron: '0 6 15 * *'
-    # w każdą niedzielę, 06:00 UTC — lista wydarzeń bez terminu
-    - cron: '0 6 * * 0'
+    # w każdy poniedziałek, 06:00 UTC — pełna aktualizacja (wydarzenia z datą i bez terminu)
+    - cron: '0 6 * * 1'
   workflow_dispatch:
 
 permissions:
   contents: write
+  actions: write
 
 jobs:
   update:
@@ -25,17 +24,14 @@ jobs:
       - run: npm ci
 
       - name: Fetch events
-        run: |
-          if [ "${{ github.event.schedule }}" = "0 6 * * 0" ]; then
-            npm run update:undated
-          else
-            npm run update:events
-          fi
+        run: npm run update:events
 
       - name: Build
         run: npm run build
 
       - name: Commit changes
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           git config user.name "moto-kalendarz-bot"
           git config user.email "bot@users.noreply.github.com"
@@ -45,4 +41,7 @@ jobs:
           else
             git commit -m "chore: aktualizacja wydarzeń $(date -u +%Y-%m-%d)"
             git push
+            # Push z GITHUB_TOKEN nie wyzwala workflow "on: push",
+            # więc publikację strony uruchamiamy jawnie.
+            gh workflow run deploy-pages.yml --ref main
           fi
